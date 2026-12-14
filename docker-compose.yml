@@ -1,0 +1,76 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: genrag-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  genrag-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: genrag-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GENRAG_CACHE_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      GENRAG_DATA_DIR: /app/genrag_data
+      STUDY_DIR: /app/study_materials
+    ports:
+      - "8000:8000"
+    volumes:
+      - genrag_data:/app/genrag_data
+      - genrag_cache:/app/genrag_cache
+      - study_materials:/app/study_materials
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+
+  genrag-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: genrag-ui
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GENRAG_CACHE_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      GENRAG_API_URL: http://genrag-api:8000
+      GENRAG_DATA_DIR: /app/genrag_data
+      STUDY_DIR: /app/study_materials
+    ports:
+      - "8501:8501"
+    volumes:
+      - genrag_data:/app/genrag_data
+      - genrag_cache:/app/genrag_cache
+      - study_materials:/app/study_materials
+    depends_on:
+      genrag-api:
+        condition: service_healthy
+    command: streamlit run web_app.py --server.port 8501 --server.address 0.0.0.0 --server.enableCORS false --server.enableXsrfProtection false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  genrag_data:
+  genrag_cache:
+  study_materials:

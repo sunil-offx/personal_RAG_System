@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import pickle
 import tempfile
@@ -123,7 +124,7 @@ def chunk_text(text: str, max_tokens: int = 512, overlap: int = 128) -> List[str
             return []
         chunks = []
         start = 0
-        step = max_tokens - overlap
+        step = max(max_tokens - overlap, 1)
         while start < len(words):
             chunks.append(" ".join(words[start:start + max_tokens]))
             start += step
@@ -728,7 +729,12 @@ def chat_loop() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="RAG-based Study Material Assistant"
+        description="RAG / GenRAG Study Material Assistant"
+    )
+    parser.add_argument(
+        "--genrag",
+        action="store_true",
+        help="Use the upgraded GenRAG ingestion/orchestration pipeline instead of legacy baseline RAG.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -737,10 +743,40 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.command == "ingest":
-        room_code = input("Enter room code: ").strip()
-        ingest(study_dir=STUDY_DIR, room_code=room_code)
+        room_code = input("Enter room code: ").strip() or "default"
+        if args.genrag:
+            import asyncio
+            from genrag.ingestion.pipeline import IngestionPipeline
+
+            report = asyncio.run(IngestionPipeline().ingest_directory(STUDY_DIR, room_code=room_code))
+            print(
+                f"GenRAG ingested {report.files_processed} files "
+                f"({report.parent_chunks} parent / {report.child_chunks} child chunks)."
+            )
+        else:
+            ingest(study_dir=STUDY_DIR, room_code=room_code)
     elif args.command == "chat":
-        chat_loop()
+        if args.genrag:
+            import asyncio
+            from genrag.agents.graph import GenRAGOrchestrator
+
+            room_code = input("Enter room code to chat with: ").strip() or "default"
+            orch = GenRAGOrchestrator()
+            print("GenRAG Interactive Session. Type 'exit' to quit.\n")
+            while True:
+                try:
+                    q = input("You: ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    break
+                if not q or q.lower() in {"exit", "quit", "q"}:
+                    break
+                resp = asyncio.run(orch.aquery(q, room_code=room_code))
+                print(
+                    f"\nGenRAG [conf={resp.evaluation.confidence_score:.0%}, "
+                    f"abstained={resp.abstained}, iters={resp.iterations_used}]:\n{resp.answer}\n"
+                )
+        else:
+            chat_loop()
 
 
 if __name__ == "__main__":

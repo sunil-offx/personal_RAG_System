@@ -1,0 +1,119 @@
+{
+  "mode": "retrieval_stage",
+  "ingestion": {
+    "files_processed": 3,
+    "parent_chunks": 11,
+    "child_chunks": 12
+  },
+  "retrieval_benchmark": {
+    "mode": "retrieval_stage_empirical (LLM synthesis skipped due to API quota/key status)",
+    "llm_status": "GROQ_API_KEY is not set. Add GROQ_API_KEY to your .env file or environment variables.",
+    "timestamp": "2026-12-14T08:00:27.081871+00:00",
+    "test_count": 5,
+    "baseline": {
+      "context_precision": 0.9667,
+      "context_recall": 0.7961,
+      "source_mrr": 1.0,
+      "source_hit_at_3": 1.0,
+      "avg_retrieval_latency_ms": 48.01,
+      "details": [
+        {
+          "question": "What is the net yield of ATP and NADH from glycolysis per molecule of glucose, and where does it occur?",
+          "context_precision": 1.0,
+          "context_recall": 0.7826,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 77.96
+        },
+        {
+          "question": "How does chemiosmosis generate ATP during oxidative phosphorylation, and what is the terminal electron acceptor?",
+          "context_precision": 1.0,
+          "context_recall": 0.8358,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 19.93
+        },
+        {
+          "question": "Compare L1 and L2 regularization in machine learning optimization.",
+          "context_precision": 0.8333,
+          "context_recall": 0.7881,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 104.29
+        },
+        {
+          "question": "How does Adam differ from standard batch gradient descent and momentum?",
+          "context_precision": 1.0,
+          "context_recall": 0.8484,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 15.26
+        },
+        {
+          "question": "Why does a two-stage hybrid retrieval system combine BM25, dense embeddings, RRF, and a cross-encoder reranker?",
+          "context_precision": 1.0,
+          "context_recall": 0.7254,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 22.62
+        }
+      ]
+    },
+    "genrag": {
+      "context_precision": 0.95,
+      "context_recall": 0.7995,
+      "source_mrr": 1.0,
+      "source_hit_at_3": 1.0,
+      "avg_retrieval_latency_ms": 175.92,
+      "details": [
+        {
+          "question": "What is the net yield of ATP and NADH from glycolysis per molecule of glucose, and where does it occur?",
+          "context_precision": 1.0,
+          "context_recall": 0.7826,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 619.31
+        },
+        {
+          "question": "How does chemiosmosis generate ATP during oxidative phosphorylation, and what is the terminal electron acceptor?",
+          "context_precision": 1.0,
+          "context_recall": 0.8531,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 65.58
+        },
+        {
+          "question": "Compare L1 and L2 regularization in machine learning optimization.",
+          "context_precision": 0.75,
+          "context_recall": 0.7881,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 60.65
+        },
+        {
+          "question": "How does Adam differ from standard batch gradient descent and momentum?",
+          "context_precision": 1.0,
+          "context_recall": 0.8484,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 65.23
+        },
+        {
+          "question": "Why does a two-stage hybrid retrieval system combine BM25, dense embeddings, RRF, and a cross-encoder reranker?",
+          "context_precision": 1.0,
+          "context_recall": 0.7254,
+          "source_mrr": 1.0,
+          "source_hit_at_3": true,
+          "retrieval_latency_ms": 68.84
+        }
+      ]
+    },
+    "deltas": {
+      "context_precision": -0.0167,
+      "context_recall": 0.0034,
+      "source_mrr": 0.0,
+      "source_hit_at_3": 0.0,
+      "avg_retrieval_latency_ms": 127.91
+    }
+  }
+}

@@ -1,28 +1,35 @@
-import os
-import streamlit as st
-from supabase import create_client, Client, ClientOptions
+"""
+UI-agnostic Supabase Storage compatibility layer backed by genrag.storage.blob_store.
+"""
 
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import List, Optional
+
+from supabase import Client, ClientOptions, create_client
+
+from genrag.core.config import get_settings
+from genrag.core.logging import get_logger
+from genrag.storage.blob_store import LocalBlobStore, SupabaseBlobStore
+
+logger = get_logger(__name__)
 _BUCKET_CHECKED = False
+
 
 def get_supabase() -> Client:
     global _BUCKET_CHECKED
-    # Use secrets if available, else environment variables
-    try:
-        if hasattr(st, "secrets") and "SUPABASE_URL" in st.secrets and "SUPABASE_KEY" in st.secrets:
-            url = st.secrets["SUPABASE_URL"]
-            key = st.secrets["SUPABASE_KEY"]
-        else:
-            url = os.environ.get("SUPABASE_URL")
-            key = os.environ.get("SUPABASE_KEY")
-    except FileNotFoundError:
-        # st.secrets throws FileNotFoundError if secrets.toml doesn't exist
-        url = os.environ.get("SUPABASE_URL")
-        key = os.environ.get("SUPABASE_KEY")
-        
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_KEY")
     if not url or not key:
         raise ValueError("Missing Supabase credentials.")
-    client = create_client(url, key, options=ClientOptions(storage_client_timeout=120, postgrest_client_timeout=120))
-    
+
+    client = create_client(
+        url,
+        key,
+        options=ClientOptions(storage_client_timeout=120, postgrest_client_timeout=120),
+    )
     if not _BUCKET_CHECKED:
         try:
             buckets = client.storage.list_buckets()
@@ -31,138 +38,82 @@ def get_supabase() -> Client:
             _BUCKET_CHECKED = True
         except Exception:
             pass
-            
     return client
 
-def list_user_files(username: str):
-    """List all files in the user's directory."""
-    client = get_supabase()
-    prefix = f"{username}/"
-    res = client.storage.from_("study-materials").list(path=prefix)
-    
-    files = []
-    # Supabase list() returns a list of dictionaries with 'name', 'id', 'updated_at', etc.
-    if isinstance(res, list):
-        for item in res:
-            if item.get("name") != ".emptyFolderPlaceholder":
-                files.append(item.get("name"))
-    return files
 
-def upload_file(username: str, filename: str, content: bytes):
-    """Upload a file to the user's directory."""
-    client = get_supabase()
-    path = f"{username}/{filename}"
-    # Remove existing if overwriting to avoid errors
-    client.storage.from_("study-materials").remove([path])
-    res = client.storage.from_("study-materials").upload(file=content, path=path, file_options={"content-type": "application/octet-stream"})
-
-def download_file(username: str, filename: str) -> bytes:
-    """Download a file from the user's directory."""
-    client = get_supabase()
-    path = f"{username}/{filename}"
-    try:
-        res = client.storage.from_("study-materials").download(path)
-        return res
-    except Exception as e:
-        import streamlit as st
-        st.error(f"Failed to download '{filename}': {e}")
-        return None
-
-def delete_file(username: str, filename: str):
-    """Delete a file from the user's directory."""
-    client = get_supabase()
-    path = f"{username}/{filename}"
-    client.storage.from_("study-materials").remove([path])
-
-def download_all_user_files(username: str, local_dir: str):
-    """Download all study files (except .pkl index files) to a local directory for indexing."""
-    client = get_supabase()
-    prefix = f"{username}/"
-    
-    if not os.path.exists(local_dir):
-        os.makedirs(local_dir)
-        
-    res = client.storage.from_("study-materials").list(path=prefix)
-    
-    downloaded_files = []
-    if isinstance(res, list):
-        for item in res:
-            fname = item.get("name")
-            if fname and fname != ".emptyFolderPlaceholder" and not fname.endswith(".pkl"):
-                local_path = os.path.join(local_dir, fname)
-                content = download_file(username, fname)
-                if content:
-                    with open(local_path, "wb") as f:
-                        f.write(content)
-                    downloaded_files.append(fname)
-    return downloaded_files
+def _get_blob_store():
+    cfg = get_settings()
+    local = LocalBlobStore(cfg.study_dir)
+    if cfg.supabase_url and cfg.supabase_key:
+        return SupabaseBlobStore(cfg.supabase_url, cfg.supabase_key, local_fallback=local)
+    return local
 
 
-def list_room_files(room_code: str):
-    client = get_supabase()
-    prefix = f"rooms/{room_code}/"
-    res = client.storage.from_("study-materials").list(path=prefix)
-    files = []
-    if isinstance(res, list):
-        for item in res:
-            if item.get("name") != ".emptyFolderPlaceholder":
-                files.append(item.get("name"))
-    return files
+def list_room_files(room_code: str) -> List[str]:
+    return _get_blob_store().list_room_files(room_code)
+
 
 def upload_room_file(room_code: str, filename: str, content: bytes):
+    return _get_blob_store().upload_room_file(room_code, filename, content)
+
+
+def download_room_file(room_code: str, filename: str, silent: bool = False) -> Optional[bytes]:
+    return _get_blob_store().download_room_file(room_code, filename)
+
+
+def delete_room_file(room_code: str, filename: str) -> None:
+    _get_blob_store().delete_room_file(room_code, filename)
+
+
+def download_all_room_files(room_code: str, local_dir: str) -> List[str]:
+    paths = _get_blob_store().download_all_room_files(room_code, Path(local_dir))
+    return [p.name for p in paths]
+
+
+def delete_all_room_files(room_code: str) -> None:
+    _get_blob_store().delete_all_room_files(room_code)
+
+
+def list_user_files(username: str) -> List[str]:
     client = get_supabase()
-    path = f"rooms/{room_code}/{filename}"
+    res = client.storage.from_("study-materials").list(path=f"{username}/")
+    if not isinstance(res, list):
+        return []
+    return [i["name"] for i in res if i.get("name") and i["name"] != ".emptyFolderPlaceholder"]
+
+
+def upload_file(username: str, filename: str, content: bytes) -> None:
+    client = get_supabase()
+    path = f"{username}/{filename}"
     try:
         client.storage.from_("study-materials").remove([path])
     except Exception:
         pass
-    res = client.storage.from_("study-materials").upload(file=content, path=path, file_options={"content-type": "application/octet-stream"})
-    return res
+    client.storage.from_("study-materials").upload(
+        file=content, path=path, file_options={"content-type": "application/octet-stream"}
+    )
 
-def download_room_file(room_code: str, filename: str, silent: bool = False) -> bytes:
-    client = get_supabase()
-    path = f"rooms/{room_code}/{filename}"
+
+def download_file(username: str, filename: str) -> Optional[bytes]:
     try:
-        res = client.storage.from_("study-materials").download(path)
-        return res
-    except Exception as e:
-        if not silent:
-            try:
-                import streamlit as st
-                st.error(f"Failed to download '{filename}': {e}")
-            except Exception:
-                pass
+        return get_supabase().storage.from_("study-materials").download(f"{username}/{filename}")
+    except Exception as exc:
+        logger.warning(f"Failed to download '{filename}': {exc}")
         return None
 
 
+def delete_file(username: str, filename: str) -> None:
+    get_supabase().storage.from_("study-materials").remove([f"{username}/{filename}"])
 
-def delete_room_file(room_code: str, filename: str):
-    client = get_supabase()
-    path = f"rooms/{room_code}/{filename}"
-    client.storage.from_("study-materials").remove([path])
 
-def download_all_room_files(room_code: str, local_dir: str):
-    client = get_supabase()
-    prefix = f"rooms/{room_code}/"
-    if not os.path.exists(local_dir):
-        os.makedirs(local_dir)
-    res = client.storage.from_("study-materials").list(path=prefix)
-    downloaded_files = []
-    if isinstance(res, list):
-        for item in res:
-            fname = item.get("name")
-            if fname and fname != ".emptyFolderPlaceholder" and not fname.endswith(".pkl"):
-                local_path = os.path.join(local_dir, fname)
-                content = download_room_file(room_code, fname, silent=True)
-                if content:
-                    with open(local_path, "wb") as f:
-                        f.write(content)
-                    downloaded_files.append(fname)
-    return downloaded_files
-
-def delete_all_room_files(room_code: str):
-    client = get_supabase()
-    files = list_room_files(room_code)
-    paths_to_remove = [f"rooms/{room_code}/{f}" for f in files]
-    if paths_to_remove:
-        client.storage.from_("study-materials").remove(paths_to_remove)
+def download_all_user_files(username: str, local_dir: str) -> List[str]:
+    os.makedirs(local_dir, exist_ok=True)
+    downloaded: List[str] = []
+    for fname in list_user_files(username):
+        if fname.endswith(".pkl"):
+            continue
+        content = download_file(username, fname)
+        if content:
+            (Path(local_dir) / fname).write_bytes(content)
+            downloaded.append(fname)
+    return downloaded

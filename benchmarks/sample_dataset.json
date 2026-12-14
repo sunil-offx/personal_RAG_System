@@ -1,0 +1,27 @@
+[
+  {
+    "question": "What is the net yield of ATP and NADH from glycolysis per molecule of glucose, and where does it occur?",
+    "ground_truth": "Glycolysis occurs in the cytosol and yields a net gain of 2 ATP and 2 NADH per glucose molecule (4 ATP produced minus 2 ATP consumed).",
+    "expected_source": "cellular_bioenergetics.md"
+  },
+  {
+    "question": "How does chemiosmosis generate ATP during oxidative phosphorylation, and what is the terminal electron acceptor?",
+    "ground_truth": "The electron transport chain pumps protons from the mitochondrial matrix into the intermembrane space across the inner mitochondrial membrane, creating a proton-motive force that drives protons back through ATP synthase to phosphorylate ADP into ATP, with oxygen acting as the terminal electron acceptor to form water.",
+    "expected_source": "cellular_bioenergetics.md"
+  },
+  {
+    "question": "Compare L1 and L2 regularization in machine learning optimization.",
+    "ground_truth": "L2 regularization (weight decay) adds the squared L2 norm penalty to smoothly shrink weights toward zero, whereas L1 regularization adds the absolute sum of weights to promote sparsity by driving irrelevant weights to exactly zero.",
+    "expected_source": "machine_learning_optimization.md"
+  },
+  {
+    "question": "How does Adam differ from standard batch gradient descent and momentum?",
+    "ground_truth": "Batch gradient descent computes gradients over the entire dataset per update, Momentum tracks an exponentially decaying average of past gradients, and Adam combines both first-moment (momentum) and second-moment (squared gradient variance) estimates with bias correction to adapt per-parameter learning rates.",
+    "expected_source": "machine_learning_optimization.md"
+  },
+  {
+    "question": "Why does a two-stage hybrid retrieval system combine BM25, dense embeddings, RRF, and a cross-encoder reranker?",
+    "ground_truth": "Dense retrieval captures semantic similarity while BM25 captures exact terms and rare identifiers; Reciprocal Rank Fusion merges their uncalibrated ranks via 1/(k + rank), and a cross-encoder reranker jointly attends to query and passage tokens on the top candidates to boost precision.",
+    "expected_source": "distributed_vector_retrieval.md"
+  }
+]

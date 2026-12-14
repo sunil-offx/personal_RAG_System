@@ -16,3 +16,6 @@ token.pickle
 *.pkl
 *.pdf
 *_local.json
+genrag_data/
+genrag_cache/
+benchmarks/.bench_data/
