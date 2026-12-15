@@ -11,11 +11,14 @@ from dotenv import load_dotenv
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+load_dotenv(override=True)
 
 # Pricing per 1,000,000 tokens: (input_usd, output_usd)
 # Published reference rates; configurable/overridable via settings if desired.
 MODEL_PRICING_PER_1M: Dict[str, Tuple[float, float]] = {
+    "openai/gpt-oss-20b": (0.10, 0.50),
+    "openai/gpt-oss-120b": (0.15, 0.75),
+    "qwen/qwen3.8-27b": (0.20, 0.60),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
     "llama3-8b-8192": (0.05, 0.08),
@@ -50,8 +53,8 @@ class GenRAGSettings(BaseSettings):
     )
     groq_api_key: Optional[str] = Field(default=None, alias="GROQ_API_KEY")
     groq_base_url: str = Field(default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL")
-    llm_model: str = Field(default="llama-3.1-8b-instant", alias="GROQ_MODEL")
-    reasoning_model: str = Field(default="llama-3.3-70b-versatile", alias="GENRAG_REASONING_MODEL")
+    llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_MODEL")
+    reasoning_model: str = Field(default="openai/gpt-oss-120b", alias="GENRAG_REASONING_MODEL")
     llm_temperature: float = Field(default=0.1, alias="GENRAG_LLM_TEMPERATURE")
     llm_timeout_seconds: float = Field(default=60.0, alias="GENRAG_LLM_TIMEOUT_SECONDS")
     llm_max_retries: int = Field(default=3, alias="GENRAG_LLM_MAX_RETRIES")

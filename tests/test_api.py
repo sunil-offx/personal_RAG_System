@@ -125,6 +125,9 @@ def test_fastapi_end_to_end_endpoints(tmp_path, det_embedder, monkeypatch):
 
     audit_file = str(tmp_path / "audit.json")
     eval_file = str(tmp_path / "eval_runs.json")
+    monkeypatch.setenv("ADMIN_EMAIL", "admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "myadminsecret")
+    monkeypatch.delenv("GENRAG_API_KEY", raising=False)
     monkeypatch.setattr(eval_router, "save_eval_summary", lambda d: None)
     monkeypatch.setattr(ingest_router, "record_audit_event", lambda *a, **kw: {"index": 0})
     monkeypatch.setattr(admin_router, "verify_chain_integrity", lambda: {"is_valid": True, "total_blocks": 0, "tampered_indices": [], "message": "OK"})

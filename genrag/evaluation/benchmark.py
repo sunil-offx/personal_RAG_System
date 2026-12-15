@@ -143,7 +143,10 @@ class RagasMetricEvaluator:
             )
 
             client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-            r_llm = llm_factory(model=model, provider="openai", client=client)
+            llm_kwargs: Dict[str, Any] = {"max_tokens": 2048}
+            if "gpt-oss" in model.lower():
+                llm_kwargs["reasoning_effort"] = "low"
+            r_llm = llm_factory(model=model, provider="openai", client=client, **llm_kwargs)
             r_emb = HuggingFaceEmbeddings(model=self.settings.embedding_model)
             self._faithfulness = Faithfulness(llm=r_llm)
             self._answer_relevancy = AnswerRelevancy(llm=r_llm, embeddings=r_emb, strictness=1)

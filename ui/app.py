@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -9,7 +10,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from api.deps import ServiceContainer
-from genrag.core.config import get_settings
+from genrag.core.config import get_settings, reload_settings
 from ui.admin_views import render_admin_panel
 from ui.auth import (
     authenticate_user,
@@ -20,12 +21,23 @@ from ui.auth import (
 )
 from ui.student_views import render_student_panel
 
-load_dotenv()
+load_dotenv(override=True)
+
+
+def _env_fingerprint() -> str:
+    load_dotenv(override=True)
+    raw = "|".join([
+        os.environ.get("GENRAG_LLM_PROVIDER", ""),
+        os.environ.get("GROQ_API_KEY", ""),
+        os.environ.get("GROQ_MODEL", ""),
+        os.environ.get("GENRAG_REASONING_MODEL", ""),
+    ])
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 @st.cache_resource
-def get_service_container() -> ServiceContainer:
-    return ServiceContainer(get_settings())
+def get_service_container(config_fingerprint: str) -> ServiceContainer:
+    return ServiceContainer(reload_settings())
 
 
 def _get_cookie_manager():
@@ -159,6 +171,7 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
+    load_dotenv(override=True)
     if not os.environ.get("GROQ_API_KEY"):
         try:
             if hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
@@ -172,7 +185,7 @@ def main() -> None:
     get_settings().ensure_directories()
     _ensure_user_signed_in()
 
-    container = get_service_container()
+    container = get_service_container(_env_fingerprint())
     cm = _get_cookie_manager()
     if st.session_state.get("is_admin"):
         render_admin_panel(container, cm)

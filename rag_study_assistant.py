@@ -21,7 +21,7 @@ load_dotenv()
 STUDY_DIR = Path(os.environ.get("STUDY_DIR", Path(__file__).parent / "study_materials"))
 EMBED_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-GROQ_CHAT_MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_CHAT_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 
 
 @dataclass

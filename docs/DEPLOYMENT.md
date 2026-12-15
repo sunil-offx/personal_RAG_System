@@ -5,7 +5,7 @@
    ```bash
    cp .env.example .env
    ```
-2. Set your Groq API key (`GROQ_API_KEY`) in `.env` (default provider is `GENRAG_LLM_PROVIDER=groq`, using `llama-3.1-8b-instant` and `llama-3.3-70b-versatile`). Alternative providers (`openai`, `gemini`, `anthropic`, `ollama`) can be enabled explicitly via `GENRAG_LLM_PROVIDER`.
+2. Set your Groq API key (`GROQ_API_KEY`) in `.env` (default provider is `GENRAG_LLM_PROVIDER=groq`, using `openai/gpt-oss-20b` and `openai/gpt-oss-120b`). Alternative providers (`openai`, `gemini`, `anthropic`, `ollama`) can be enabled explicitly via `GENRAG_LLM_PROVIDER`.
 3. Configure security credentials in production:
    - `GENRAG_AUTH_SECRET`: 32+ char random secret for HMAC-signed Streamlit session cookies.
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: admin credentials for UI & `/admin/webhook`.

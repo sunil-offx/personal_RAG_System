@@ -162,8 +162,10 @@ def _is_retryable_error(exc: BaseException) -> bool:
         "credit_balance_exhausted",
         "authenticationerror",
         "invalid_api_key",
+        "model_not_found",
         "error code: 401",
         "error code: 403",
+        "error code: 404",
         "error code: 400",
     )
     return not any(tok in msg for tok in non_retryable)
@@ -207,13 +209,20 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         stage: Optional[str] = None,
     ) -> LLMResult:
         temp = self.default_temperature if temperature is None else temperature
+        is_gpt_oss = "gpt-oss" in self.model_name.lower()
+        effective_max_tokens = max_tokens
+        if effective_max_tokens is not None and is_gpt_oss:
+            effective_max_tokens = max(effective_max_tokens, 1536)
+
         kwargs: Dict[str, Any] = {
             "model": self.model_name,
             "messages": messages,
             "temperature": temp,
         }
-        if max_tokens is not None:
-            kwargs["max_tokens"] = max_tokens
+        if effective_max_tokens is not None:
+            kwargs["max_tokens"] = effective_max_tokens
+        if is_gpt_oss:
+            kwargs["reasoning_effort"] = "low"
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
 
@@ -229,10 +238,19 @@ class OpenAICompatibleLLMProvider(LLMProvider):
             try:
                 return await self._client.chat.completions.create(**kwargs)
             except Exception as exc:
-                # Some endpoints reject response_format on certain models; retry without it once
-                if json_mode and "response_format" in kwargs and "response_format" in str(exc).lower():
+                err_low = str(exc).lower()
+                # Retry without strict response_format if endpoint rejects json_object or json_validate_failed
+                if json_mode and (
+                    "response_format" in err_low or "json_validate_failed" in err_low
+                ):
                     fallback_kwargs = dict(kwargs)
                     fallback_kwargs.pop("response_format", None)
+                    if "max_tokens" in fallback_kwargs:
+                        fallback_kwargs["max_tokens"] = max(int(fallback_kwargs["max_tokens"]), 2048)
+                    return await self._client.chat.completions.create(**fallback_kwargs)
+                if "reasoning_effort" in err_low and "reasoning_effort" in kwargs:
+                    fallback_kwargs = dict(kwargs)
+                    fallback_kwargs.pop("reasoning_effort", None)
                     return await self._client.chat.completions.create(**fallback_kwargs)
                 raise
 
