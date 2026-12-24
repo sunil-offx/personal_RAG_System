@@ -127,7 +127,7 @@ def test_fastapi_end_to_end_endpoints(tmp_path, det_embedder, monkeypatch):
     eval_file = str(tmp_path / "eval_runs.json")
     monkeypatch.setenv("ADMIN_EMAIL", "admin")
     monkeypatch.setenv("ADMIN_PASSWORD", "myadminsecret")
-    monkeypatch.delenv("GENRAG_API_KEY", raising=False)
+    monkeypatch.setenv("GENRAG_API_KEY", "test-api-key")
     monkeypatch.setattr(eval_router, "save_eval_summary", lambda d: None)
     monkeypatch.setattr(ingest_router, "record_audit_event", lambda *a, **kw: {"index": 0})
     monkeypatch.setattr(admin_router, "verify_chain_integrity", lambda: {"is_valid": True, "total_blocks": 0, "tampered_indices": [], "message": "OK"})
@@ -135,7 +135,7 @@ def test_fastapi_end_to_end_endpoints(tmp_path, det_embedder, monkeypatch):
     app = create_app()
     test_container = _make_test_container(tmp_path, det_embedder)
     app.dependency_overrides[get_container] = lambda: test_container
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-API-Key": "test-api-key"})
 
     # 1. Health
     r_health = client.get("/health")
