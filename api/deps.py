@@ -79,9 +79,10 @@ def verify_api_key(
     settings: GenRAGSettings = Depends(get_settings),
 ) -> None:
     expected = settings.api_key or os.environ.get("GENRAG_API_KEY")
-    if expected:
-        if not x_api_key or not secrets.compare_digest(x_api_key, expected):
-            raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header.")
+    if not expected or not expected.strip():
+        raise HTTPException(status_code=503, detail="API authentication is not configured.")
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header.")
 
 
 def get_current_admin(
@@ -94,22 +95,21 @@ def get_current_admin(
             headers={"WWW-Authenticate": "Basic"},
         )
 
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin")
-    admin_password = os.environ.get("ADMIN_PASSWORD", "myadminsecret")
+    pairs = [(os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD"))]
+    pairs.extend(
+        (os.environ.get(f"ADMIN_EMAIL_{i}"), os.environ.get(f"ADMIN_PASSWORD_{i}"))
+        for i in range(1, 9)
+    )
+    configured = [(email, password) for email, password in pairs
+                  if email and email.strip() and password and password.strip()]
+    if not configured:
+        raise HTTPException(status_code=503, detail="Admin authentication is not configured.")
 
-    if secrets.compare_digest(credentials.username, admin_email) and secrets.compare_digest(
-        credentials.password, admin_password
-    ):
-        return credentials.username
-
-    for i in range(1, 9):
-        adm_email = os.environ.get(f"ADMIN_EMAIL_{i}")
-        adm_password = os.environ.get(f"ADMIN_PASSWORD_{i}")
-        if adm_email and adm_password:
-            if secrets.compare_digest(credentials.username, adm_email) and secrets.compare_digest(
-                credentials.password, adm_password
-            ):
-                return credentials.username
+    for admin_email, admin_password in configured:
+        if secrets.compare_digest(credentials.username.encode(), admin_email.encode()) and secrets.compare_digest(
+            credentials.password.encode(), admin_password.encode()
+        ):
+            return credentials.username
 
     raise HTTPException(status_code=403, detail="Could not validate admin credentials.")
 
