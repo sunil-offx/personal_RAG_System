@@ -1,5 +1,25 @@
 # Study Material Assistant — Upgraded GenRAG Architecture
 
+<!-- codex-readme-refresh -->
+
+## Project overview
+
+Agentic GenRAG study assistant with LangGraph orchestration, hybrid retrieval, FastAPI/SSE APIs, evaluation, and Docker support.
+
+This README is organized to make setup, usage, architecture, and project details easier to find. See the sections below for the implementation and documentation.
+
+## Contents
+
+- [Key Upgrades Over Baseline RAG](#key-upgrades-over-baseline-rag)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [1. Local Setup](#1-local-setup)
+- [2. Run API, UI, or CLI](#2-run-api-ui-or-cli)
+- [3. Docker Deployment](#3-docker-deployment)
+- [4. Tests & Benchmarking](#4-tests-benchmarking)
+- [Documentation](#documentation)
+
+
 An adaptive, agentic **Generative Retrieval-Augmented Generation (GenRAG)** platform built on top of the Study Material RAG Assistant. Upgrades single-shot RAG into a modular, async, **LangGraph-orchestrated** architecture with hierarchical/semantic chunking, multi-query & HyDE retrieval, cross-encoder reranking, clearly tagged generative intermediate context, claim-level self-evaluation with abstention control, FastAPI REST/SSE APIs, Docker support, and a RAGAS 0.4 evaluation harness.
 
 ---
